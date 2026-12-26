@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080811">
-<title>TerraCon · 地形约束下的人体运动数据集</title>
+<title>TerraCon · Human Locomotion Dataset</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--accent:#b5a1ff;--sub:#adaec2;--line:#ffffff24;--bg:#070710;font-family:Arial,"Microsoft YaHei",sans-serif;color:#f6f5ff;background:var(--bg)}
@@ -97,7 +97,7 @@ dialog::backdrop{background:#03030ccc;backdrop-filter:blur(8px)}
 @media(max-width:760px){
  .wrap{width:89%}.bar{height:64px}.brand{font-size:20px;gap:7px}.brand img{width:29px}
  nav{position:static;transform:none;gap:18px;font-size:13px}nav a:first-child{display:none}
- .lang span:not(.on),.lang i{display:none}.lang{gap:5px}
+ .lang{gap:5px}
  .inner{height:auto;display:block;padding:40px 0 14px}
  .intro{padding:0;text-align:center}.eyebrow,.actions,.stats{justify-content:center}
  h1{font-size:clamp(64px,16vw,88px);margin:10px 0}
@@ -2696,14 +2696,14 @@ function mountStudy(){
   </section>
   <footer class="r-width" id="tc-footer">
    <div><strong><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNCI+CjxwYXRoIGQ9Ik0zIDE3IDIxIDZsMTggMTEtMTggMTB6IiBzdHJva2U9IiNjNmJkZmYiLz4KPHBhdGggZD0ibTMgMjMuNSAxOCAxMCAxOC0xMCIgc3Ryb2tlPSIjOWM4MmZmIi8+CjxwYXRoIGQ9Im0zIDMwIDE4IDEwIDE4LTEwIiBzdHJva2U9IiM3NDU5ZmYiLz4KPC9zdmc+Cg==" width="40" height="40" alt="">TerraCon</strong>
-   <div class="visits"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>${t('总访问量','Total visits')}<span id="tc-visits"></span></div></div>
+   <div class="visits"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>${t('累计访客数','Total visitors')}<span id="tc-visits" aria-live="polite" aria-atomic="true">—</span></div></div>
    <div><div class="mail-title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M3 7L12 13L21 7"/></svg>${t('联系方式','Contact')}</div><div id="tc-contact"><a href="mailto:fansha_90@njupt.edu.cn">fansha_90@njupt.edu.cn</a><a href="mailto:yc.xu@nus.edu.sg">yc.xu@nus.edu.sg</a></div></div>
   </footer>
   <dialog id="r-light"><button id="r-close">${t('关闭','Close')} ×</button><img alt=""></dialog>
  </div>`
  $('#app').insertAdjacentHTML('beforeend',html)
  const root=$('#study')
- $('#tc-visits').textContent=tcInfo.visitors
+ showVisitorCount()
  const light=$('#r-light')
  $$('.r-zoom').forEach(b=>b.onclick=()=>{
    const pic=$('#r-light img')
@@ -2981,8 +2981,8 @@ const icons={
 }
 function icon(name,n=18){return '<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="'+(['pause','play'].includes(name)?'currentColor':'none')+'"><path d="'+icons[name]+'"/></svg>'}
 const pad=n=>String(n).padStart(2,'0')
-let en=false
-try{en=localStorage.terraLang==='en'}catch{}
+let en=true
+try{en=localStorage.getItem('TerraCon-Website.language')!=='zh'}catch{}
 const t=(a,b)=>en?b:a
 const order=paperOrder
 const codes=['X','Y','Z1','Z2','Z3','Z4','XY1','XY2','XY3','XY4','XY5','XY6','XYZ1','XYZ2','XYZ3','WALK','STAIR']
@@ -3091,8 +3091,38 @@ function applyPalette(){
   b.onclick=()=>{showCC=!showCC;applyPalette()}
  })
 }
-// Fill in these fields when the paper and visitor count are public.
-const tcInfo={paperURL:'',datasetURL:'https://github.com/AICON3/TerraCon',visitors:''}
+// Keep the Paper link pending until the arXiv record is public.
+const tcInfo={paperURL:'',datasetURL:'https://github.com/AICON3/TerraCon',visitors:null}
+function showVisitorCount(){
+ const field=$('#tc-visits')
+ if(!field)return
+ const count=tcInfo.visitors
+ field.textContent=count===null?'—':count.toLocaleString(en?'en-US':'zh-CN')
+ field.title=count===null?t('暂未获取到访客数','Visitor count unavailable'):
+  t('Vercount 按浏览器 Cookie 去重统计','Vercount counts unique browsers using cookies')
+}
+// One site-wide visitor count per document. The footer is rebuilt on navigation.
+function startVisitorCount(){
+ if(location.origin!=='https://aicon3.github.io'||
+    !/^\/TerraCon-Website(?:\/(?:index\.html)?)?$/i.test(location.pathname))return
+ const counter=document.createElement('span')
+ counter.id='vercount_value_site_uv'
+ counter.hidden=true
+ document.body.append(counter)
+ const observer=new MutationObserver(()=>{
+  const digits=counter.textContent.trim().replace(/[,\s]/g,'')
+  if(!/^\d+$/.test(digits)||!Number.isSafeInteger(Number(digits)))return
+  tcInfo.visitors=Number(digits)
+  showVisitorCount()
+ })
+ observer.observe(counter,{childList:true,characterData:true,subtree:true})
+ const script=document.createElement('script')
+ script.src='https://events.vercount.one/js'
+ script.defer=true
+ script.referrerPolicy='strict-origin-when-cross-origin'
+ script.onerror=()=>observer.disconnect()
+ document.head.append(script)
+}
 function renderResources(){
  const nav=$('#nav')
  for(const [title,url] of [[t('论文','Paper'),tcInfo.paperURL],[t('数据集','Dataset'),tcInfo.datasetURL]]){
@@ -3121,8 +3151,9 @@ function render(){
  document.title='TerraCon · '+(home?t('地形约束下的人体运动数据集','Human Locomotion Dataset'):codes[id-1]||t('场景探索','Explore scenarios'))
  $('#nav').innerHTML='<a class="'+(home&&!study?'active':'')+'" href="#home">'+t('首页','Home')+'</a><a href="#study-why" class="'+(study?'active':'')+'">'+t('研究导览','Research')+'</a>'
  renderResources()
- $('#lang').innerHTML=icon('globe',17)+'<span class="'+(!en?'on':'')+'">中</span><i>/</i><span class="'+(en?'on':'')+'">EN</span>'
+ $('#lang').innerHTML=icon('globe',17)+'<span class="'+(en?'on':'')+'">EN</span><i>/</i><span lang="zh-CN" class="'+(!en?'on':'')+'">中</span>'
  $('#lang').title=t('Switch to English','切换为中文')
+ $('#lang').setAttribute('aria-label',$('#lang').title)
  if(hash==='#single')landing()
  else if(hash==='#wall')wall()
  else if(home){orbitHome();mountStudy();if(study)jumpStudy()}
@@ -3134,7 +3165,7 @@ $('#lang').onclick=()=>{
  const old=guides.map(g=>g.snapshot())
  const focus=old.find(v=>v.active)||old.find(v=>v.top>=0&&v.top<innerHeight)
  en=!en
- try{localStorage.terraLang=en?'en':'zh'}catch{}
+ try{localStorage.setItem('TerraCon-Website.language',en?'en':'zh')}catch{}
  switchingLanguage=true
  try{render()}finally{switchingLanguage=false}
  for(const g of guides){
@@ -3312,6 +3343,7 @@ window.addEventListener('hashchange',()=>{
  window.scrollTo(0,0);render()
 })
 render()
+startVisitorCount()
 
 </script>
 </body>
