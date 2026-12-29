@@ -1509,7 +1509,7 @@ function detail(id){
  $('#before').onclick=()=>location.hash='scenes/'+adjacentScene(id,-1)
  $('#after').onclick=()=>location.hash='scenes/'+adjacentScene(id,1)
  const canvas=$('#plot'),range=$('.transport input'),play=$('#pause')
- let v=newView(id),phase=0,running=!reduced,last=0,speed=narrationRate,dirty=true,frame,screen=[],display='',mode='orbit'
+ let v=newView(id),phase=0,running=defaultPlaying,last=0,speed=narrationRate,dirty=true,frame,screen=[],display='',mode='orbit'
  const narration=guide('detail',$('.transport'),canvas,[0,.5,1],setRunning,p=>{phase=p*(total+1);dirty=true},()=>speed,id)
  const resize=new ResizeObserver(()=>{
   const d=Math.min(devicePixelRatio,2)
@@ -2151,7 +2151,7 @@ function terrainLesson(points){
    <div class="tc-math">ΔP<sub>${key}</sub> = <span style="color:${inks[2]}">P<sub>${sub[2]}</sub></span> − <span style="color:${inks[k]}">P<sub>${sub[k]}</sub></span></div>
    <div class="tc-math tc-row">= [${axes.map((axis,j)=>`<span style="--ink:${paint[j]}">${axis.toLowerCase()}<sub>${key}</sub></span>`).join(', ')}]<sup>T</sup></div></div>`
  }).join('')
- function mount(track,bindTabs,setTab,updateAll,reduced){
+ function mount(track,bindTabs,setTab,updateAll){
   const laws=$$('.tc-law'),pulse=$('#tc-pulse'),dims=$$('#tc-scene .tc-dims'),names=$$('#tc-scene .tc-side-name'),origins=$$('#tc-scene .tc-origin'),shoes=$$('#tc-shoes > g')
   const times=recordings.contact.cues.map(c=>c[0]),total=times.reduce((a,b)=>a+b,0)
   track('contact','#tc-scene',total,p=>{
@@ -2163,7 +2163,7 @@ function terrainLesson(points){
     shoes[i].setAttribute('opacity',show?1:.16)
    })
    pulse.setAttribute('r',14+6*Math.sin(sec*Math.PI/2)**2)
-  },'r-displacement',reduced?1:0)
+  },'r-displacement',0)
  }
  return {diagram,readout,mount}
 }
@@ -2195,7 +2195,7 @@ function acquisitionDemo(player,range){
  <div id="acq-steps">${phases.map((v,i)=>`<button><i></i><small>${pad(i+1)}</small>${v}</button>`).join('')}</div>
  <div class="acq-text"><p id="acq-note"></p><button id="acq-restart">${icon('reset',16)}${t('重播','Replay')}</button></div>
  ${player('protocol',range('acq-seek'))}`
- function mount(track,bindTabs,setTab,updateAll,reduced){
+ function mount(track,bindTabs,setTab,updateAll){
   const canvas=$('#acq-track'),ctx=canvas.getContext('2d'),buttons=$$('#acq-steps button')
   const times=[0,2.4,7.2,14,18,20],duration=times.at(-1)
   const states=t(['姿态与时间同步','同步记录中','已记录结束时间'],['Orientation & time sync','Recording','End time logged'])
@@ -2222,7 +2222,7 @@ function acquisitionDemo(player,range){
    seek.value=1000*s/duration
    // Reserve the first beat at the start for the timestamp, before counts 5–1.
    drawTrial(ctx,way,k,k===1?(6*f-1)/5:f)
-  },null,reduced?.25:0)
+  },null,0)
   function jump(way,time,play){
    demo.show((way+Math.min(time/duration,.999999))/2)
    demo.play(play);updateAll()
@@ -2730,7 +2730,7 @@ function mountStudy(){
  const tracks=[]
  function track(name,host,seconds,paint,slider,initial=0){
   const button=$('#toggle-'+name), seek=slider&&$('#'+slider)
-  const a={name,host:$(host),seconds,paint,pos:initial,visible:false,playing:!reduced}
+  const a={name,host:$(host),seconds,paint,pos:initial,visible:false,playing:defaultPlaying}
   const axis={
    nature:[0,.2,.4,.6,.8,1],sensor:[0,.2,.4,.6,.8,1],
    protocol:[0,2.4,7.2,14,18,20,22.4,27.2,34,38,40].map(x=>x/40),
@@ -2779,8 +2779,8 @@ function mountStudy(){
   txt('r-type',(i===4?'PPS':'IMU'))
   txt('r-hz',i===4?'50 Hz':'100 Hz');txt('r-mount',mounts[i]);txt('read-sensor',pad(i+1)+' / 05')
  })
- bindTabs('r-sensors',i=>{sensor.show(i/5);sensor.play(sensor.voice.active);updateAll()})
- const stopProtocol=protocol.mount(track,bindTabs,setTab,updateAll,reduced)
+ bindTabs('r-sensors',i=>{sensor.show(i/5);updateAll()})
+ const stopProtocol=protocol.mount(track,bindTabs,setTab,updateAll)
  const detection=t([
   '行走开始前保持静止，先将这段区间标为相位 0。',
   '足部曲线降到局部最低点。画红色虚线，标记脚趾离地，相位 1 开始。',
@@ -2872,7 +2872,7 @@ function mountStudy(){
    const t=f<.3?f/.3-1:clamp((f-.42)/.58)
    clips[cardOrder.indexOf(n)](t)
   }
- },null,reduced?(splitAt-.1)/duration:0)
+ },null,0)
  const dial=$('#r-time')
  const renderGait=gait.show
  gait.show=p=>{renderGait(p);dial.value=(p*duration-(mode?splitAt:0))*1000/starts[mode][12]}
@@ -2886,7 +2886,7 @@ function mountStudy(){
 
  events.forEach(b=>b.onclick=()=>jump(1,starts[1][first[+b.dataset.phase]]+.001,true))
  poses.forEach(b=>b.onclick=()=>jump(0,starts[0][first[+b.dataset.event]]+.001,true))
- terrainDemo.mount(track,bindTabs,setTab,updateAll,reduced)
+ terrainDemo.mount(track,bindTabs,setTab,updateAll)
  function bars(host,entries,links=false,limit=0){
   const values=entries.map(e=>parseFloat(e[1]))
   const min=Math.min(0,...values), max=limit||Math.max(0,...values)
@@ -3001,7 +3001,8 @@ function desc(i){
 const paper=()=>''
 const ctrl=(id,ic,label)=>'<button class="circle" id="'+id+'" title="'+label+'" aria-label="'+label+'">'+icon(ic,16)+'</button>'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-let stop=()=>{},selected=paperOrder[0],sceneId=paperOrder[0],autoplay=!reduced
+const defaultPlaying=true
+let stop=()=>{},selected=paperOrder[0],sceneId=paperOrder[0],autoplay=defaultPlaying
 let guides=[],speaking=null,routeSound=null,routeCC=true
 let switchingLanguage=false
 const narrationRate=1
@@ -3068,9 +3069,9 @@ function guide(name,anchor,host,points,run,paint,rate=()=>narrationRate,route=0)
   const p=name==="protocol"?(playing?(at>=.5?.5:0):points[idx]):route?(playing||at>=.999?0:at):playing||points.length===2?0:points[idx]
   api.seek(p);paint(p);run(true);api.play(true)
  }
- media.onended=()=>{if(active){off();if(route)run(false);display(0);paint(0)}}
+ media.onended=()=>{if(active){off();display(0);paint(0)}}
  const observer=new IntersectionObserver(entries=>{
-  if(active&&!entries.at(-1).isIntersecting){run(false);api.play(false);off()}
+  if(active&&!entries.at(-1).isIntersecting)off()
  })
  observer.observe(host)
  guides.push(api);label();display(0)
@@ -3092,7 +3093,7 @@ function applyPalette(){
  })
 }
 // Keep the Paper link pending until the arXiv record is public.
-const tcInfo={paperURL:'',datasetURL:'https://github.com/AICON3/TerraCon',visitors:null}
+const tcInfo={paperURL:'https://arxiv.org/abs/2612.42830',datasetURL:'https://github.com/AICON3/TerraCon',visitors:null}
 function showVisitorCount(){
  const field=$('#tc-visits')
  if(!field)return
@@ -3224,6 +3225,7 @@ function landing(){
   if(!dirty&&(!autoplay||ms-last<32))return
   if(autoplay){const dt=Math.min(75,ms-last);phase+=dt/945;singlePos=voiceSingle.advance((singlePos+dt/10000)%1);voiceSingle.display(singlePos)}
   last=ms;Motion.draw(ctx,selected,phase);dirty=false
+  if(autoplay)cards.draw(ms)
  }
  const pick=(id,move=true)=>{
   selected=id;dirty=true;phase=initialPhase(id);singlePos=0;voiceSingle.change(id,move||routeSound===true)
@@ -3245,30 +3247,31 @@ function landing(){
  toggle.onclick=()=>{autoplay=!autoplay;voiceSingle.play(autoplay);playLabel(toggle,autoplay)}
  playLabel(toggle,autoplay);pick(selected,false);frame=requestAnimationFrame(tick)
  thumbs()
- const endHover=animateCards(true)
- stop=()=>{endHover();cancelAnimationFrame(frame);resize.disconnect()}
+ const cards=animateCards(strip)
+ stop=()=>{cards.disconnect();cancelAnimationFrame(frame);resize.disconnect()}
 }
-function animateCards(home){
- let timer
- if(reduced)return ()=>{}
- $$('.thumb').forEach(b=>{
-  const canvas=b.querySelector('canvas'),id=+b.dataset.id
-  const draw=ms=>{
-   if(home)Motion.draw(canvas.getContext('2d'),id,initialPhase(id)+ms/950,true)
-   else{
-    const v=newView(id)
-    v.yaw+=Math.sin(ms/1100)*.44
-    terrain(canvas,layouts[id-1],v,0,true)
+function animateCards(strip){
+ const visible=new Set()
+ const observer=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting)visible.add(target)
+   else visible.delete(target)
+  }
+ },{root:strip})
+ for(const canvas of strip.querySelectorAll('canvas'))observer.observe(canvas)
+ let last=0,phase=0
+ return {
+  draw(ms){
+   if(ms-last<55)return
+   if(last)phase+=Math.min(ms-last,100)/950
+   last=ms
+   for(const canvas of visible){
+    const id=Number(canvas.parentNode.dataset.id)
+    Motion.draw(canvas.getContext('2d'),id,initialPhase(id)+phase,true)
    }
-  }
-  b.onmouseenter=()=>{
-   clearInterval(timer)
-   const start=performance.now()
-   timer=setInterval(()=>draw(performance.now()-start),55)
-  }
-  b.onmouseleave=()=>{clearInterval(timer);draw(0)}
- })
- return ()=>clearInterval(timer)
+  },
+  disconnect(){observer.disconnect();visible.clear()}
+ }
 }
 function mountGallery(tracks,updateAll){
  const host=$('#scene-grid')
@@ -3284,7 +3287,7 @@ function mountGallery(tracks,updateAll){
  timeline.innerHTML=ctrl('sc-play','pause',t('暂停','Pause'))+'<input type="range" min="0" max="1000" value="0" aria-label="'+t('场景进度','Scene progress')+'"><span></span>'
  host.append(timeline)
  const slider=timeline.querySelector('input'),toggle=timeline.querySelector('button'),readout=timeline.querySelector('span')
- const player={host,visible:false,playing:!reduced,pos:0,seconds:10,
+ const player={host,visible:false,playing:defaultPlaying,pos:0,seconds:10,
   show(p){
    this.pos=p;this.voice.display(p);slider.value=Math.round(1000*p)
    readout.textContent='0:'+pad(Math.floor(p*10))+' / 0:10'
@@ -3297,7 +3300,7 @@ function mountGallery(tracks,updateAll){
  tracks.push(player)
  toggle.onclick=()=>{if(!player.playing&&!player.voice.active&&routeSound===true)host.querySelector('.voice-start').click();else player.play(!player.playing);updateAll()}
  slider.oninput=()=>{const p=+slider.value/1000;player.play(false);player.show(p);player.voice.seek(p);updateAll()}
- player.play(!reduced)
+ player.play(player.playing)
  function show(n,user=true){
   sceneId=n
   const i=sceneId-1,code=codes[i],target='#scenes/'+sceneId
