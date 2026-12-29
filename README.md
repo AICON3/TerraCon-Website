@@ -16,6 +16,3 @@ TerraCon contains approximately **12 hours** of recordings from **48 participant
 - [Terrain constraints](https://aicon3.github.io/TerraCon-Website/#study-terrain) — Trace the 3D displacement from each foot’s previous foothold to a common target.
 - [Benchmarks](https://aicon3.github.io/TerraCon-Website/#study-benchmark) — Explore the prediction tasks and evaluation splits.
 
-## Local preview
-
-Download [`index.html`](./index.html) and open it in a browser. No installation or build step is required.
